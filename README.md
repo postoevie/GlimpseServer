@@ -125,6 +125,27 @@ uvicorn app.main:app --reload --port 8000
 
 Interactive docs at `http://localhost:8000/docs`.
 
+## Behavior evals
+
+`evals/agent/` is a manual regression harness that runs the agent against the **real** model and
+plays the iOS client in-process: it executes `find_words` / `list_folders` / `get_app_help` against a
+fake library and feeds the results back as `continuation` until the turn ends in text or a proposal.
+43 scenarios with deterministic checks (exactly one proposal per turn, correct folder / term /
+languages / translation, no markdown, no narration next to a tool call, at most 4 tool round trips,
+no leaked internals) plus an optional LLM judge.
+
+These catch what mocked unit tests cannot: a prompt edit that makes the agent ask instead of propose,
+pick the wrong folder, or start writing markdown. Not part of CI — it costs real tokens and the model
+is non-deterministic, so it is a report, not a gate.
+
+```bash
+.venv/bin/python -m evals.agent.run_eval --list
+.venv/bin/python -m evals.agent.run_eval --scenario add-fits-custom-folder --runs 2
+.venv/bin/python -m evals.agent.run_eval --runs 1
+```
+
+See `evals/agent/README.md` for flags and how to read results.
+
 ## What is deliberately missing
 
 This is an excerpt, not the production service. Left out on purpose:
