@@ -125,6 +125,18 @@ uvicorn app.main:app --reload --port 8000
 
 Interactive docs at `http://localhost:8000/docs`.
 
+## Tests
+
+```bash
+.venv/bin/python -m pytest
+```
+
+100 tests, no network and no API key beyond a dummy value. They cover the payload guards from the
+table above (written as literals, so the tests pin the contract rather than mirror the constants),
+the router's request translation, prompt assembly, tool schemas, and the wire encoding of
+`propose_add_word` — including the JSON-string `words` and decimal-string `skipped_count` the
+client decodes.
+
 ## Behavior evals
 
 `evals/agent/` is a manual regression harness that runs the agent against the **real** model and
