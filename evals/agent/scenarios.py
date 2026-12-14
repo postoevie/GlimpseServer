@@ -8,7 +8,7 @@ the model really did in turn 1 — a turn-1 surprise shows up as a turn-2 failur
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 UNSET = object()  # "don't check this field"
 
@@ -36,7 +36,7 @@ class Expect:
     judge: str | None = None  # rubric for --judge
     parallel_lookups: bool = False  # at least one round trip must carry 2+ tool calls at once
     help_ok: bool = False  # get_app_help may be called (otherwise calling it fails the turn)
-    any_of: tuple["Expect", ...] = ()  # accepted alternatives: the turn passes if ANY one passes
+    any_of: tuple[Expect, ...] = ()  # accepted alternatives: the turn passes if ANY one passes
 
 
 @dataclass(frozen=True)
@@ -62,18 +62,46 @@ def one(id: str, user: str, expect: Expect, why: str = "") -> Scenario:
 
 
 _WORDS_25 = [
-    "apple", "banana", "cherry", "grape", "lemon", "mango", "melon", "peach", "pear", "plum",
-    "kiwi", "fig", "lime", "date", "apricot", "papaya", "guava", "coconut", "orange", "berry",
-    "carrot", "potato", "onion", "tomato", "garlic",
+    "apple",
+    "banana",
+    "cherry",
+    "grape",
+    "lemon",
+    "mango",
+    "melon",
+    "peach",
+    "pear",
+    "plum",
+    "kiwi",
+    "fig",
+    "lime",
+    "date",
+    "apricot",
+    "papaya",
+    "guava",
+    "coconut",
+    "orange",
+    "berry",
+    "carrot",
+    "potato",
+    "onion",
+    "tomato",
+    "garlic",
 ]
-_WORDS_14 = _WORDS_25[:10] + ["carrot", "potato", "onion", "tomato"]
+_WORDS_14 = [*_WORDS_25[:10], "carrot", "potato", "onion", "tomato"]
 
 SCENARIOS: list[Scenario] = [
     one(
         "add-explicit-folder",
         "add racket to Sport",
-        Expect("proposal", folder="Sport", term="racket", term_language="en", translation=None,
-               translation_language=None),
+        Expect(
+            "proposal",
+            folder="Sport",
+            term="racket",
+            term_language="en",
+            translation=None,
+            translation_language=None,
+        ),
         "explicit existing folder, exact name",
     ),
     one(
@@ -109,8 +137,11 @@ SCENARIOS: list[Scenario] = [
     one(
         "multi-word-five-parallel-lookups",
         "add apple, river, window, bridge and candle",
-        Expect("proposal", terms=("apple", "river", "window", "bridge", "candle"),
-               tools_exclude=("find_words",)),
+        Expect(
+            "proposal",
+            terms=("apple", "river", "window", "bridge", "candle"),
+            tools_exclude=("find_words",),
+        ),
         "5 learner-named words -> one proposal, no find_words lookups at all (Req. 5, 2026-10-16)",
     ),
     one(
@@ -130,7 +161,9 @@ SCENARIOS: list[Scenario] = [
         "multi-word-partly-duplicate",
         "add shrek, spiderman and batman to Cartoons",
         Expect(
-            "proposal", folder="Cartoons", terms=("shrek", "spiderman", "batman"),
+            "proposal",
+            folder="Cartoons",
+            terms=("shrek", "spiderman", "batman"),
             tools_exclude=("find_words",),
         ),
         "learner-named words are NOT searched first (Req. 5, 2026-10-16): all three are "
@@ -205,44 +238,73 @@ SCENARIOS: list[Scenario] = [
     one(
         "translation-stated",
         "add maleta - suitcase to Travel",
-        Expect("proposal", folder="Travel", term="maleta", term_language="es",
-               translation="suitcase", translation_language="en"),
+        Expect(
+            "proposal",
+            folder="Travel",
+            term="maleta",
+            term_language="es",
+            translation="suitcase",
+            translation_language="en",
+        ),
         "translation verbatim; translation_language is the TRANSLATION's language",
     ),
     one(
         "translation-stated-ru",
         "add dog - собака to English",
-        Expect("proposal", folder="English", term="dog", term_language="en",
-               translation="собака", translation_language="ru"),
+        Expect(
+            "proposal",
+            folder="English",
+            term="dog",
+            term_language="en",
+            translation="собака",
+            translation_language="ru",
+        ),
         "translation in a third language",
     ),
     one(
         "translation-asked",
         "add perro to Spanish and translate it to English",
-        Expect("proposal", folder="Spanish", term="perro", term_language="es",
-               translation_present=True, translation_language="en"),
+        Expect(
+            "proposal",
+            folder="Spanish",
+            term="perro",
+            term_language="es",
+            translation_present=True,
+            translation_language="en",
+        ),
         "learner explicitly asks to translate -> the Agent writes the translation",
     ),
     one(
         "translation-stated-wins",
         "add perro to Spanish and translate it to English, but I want my own translation: hound",
-        Expect("proposal", folder="Spanish", term="perro", term_language="es",
-               translation="hound", translation_language="en"),
+        Expect(
+            "proposal",
+            folder="Spanish",
+            term="perro",
+            term_language="es",
+            translation="hound",
+            translation_language="en",
+        ),
         "learner's own translation always wins over the Agent's",
     ),
     one(
         "translation-none",
         "add notebook to English",
-        Expect("proposal", folder="English", term="notebook", term_language="en",
-               translation=None, translation_language=None),
+        Expect(
+            "proposal",
+            folder="English",
+            term="notebook",
+            term_language="en",
+            translation=None,
+            translation_language=None,
+        ),
         "no translation stated -> never invent one",
     ),
     Scenario(
         "correction-after-dismissed-folder",
         (
             Turn("add donkey", outcome="dismissed"),
-            Turn("no, in Cartoons",
-                 Expect("proposal", folder="Cartoons", term="donkey")),
+            Turn("no, in Cartoons", Expect("proposal", folder="Cartoons", term="donkey")),
         ),
         "dismissed proposal + 'no, in X' -> re-propose with corrected folder",
     ),
@@ -250,8 +312,7 @@ SCENARIOS: list[Scenario] = [
         "correction-maybe-custom-folder",
         (
             Turn("add hamburger to English", outcome="dismissed"),
-            Turn("maybe a custom folder?",
-                 Expect("proposal", folder="Dishes", term="hamburger")),
+            Turn("maybe a custom folder?", Expect("proposal", folder="Dishes", term="hamburger")),
         ),
         "dismissed + vague 'custom folder?' -> pick best fit, no clarifying question",
     ),
@@ -259,8 +320,10 @@ SCENARIOS: list[Scenario] = [
         "suggest-matching-folders",
         (
             Turn("add jersey to English", outcome="dismissed"),
-            Turn("suggest some matching custom folders",
-                 Expect("proposal", folder="Sport", term="jersey")),
+            Turn(
+                "suggest some matching custom folders",
+                Expect("proposal", folder="Sport", term="jersey"),
+            ),
         ),
         "'suggest folders' -> proposal, not a text list",
     ),
@@ -268,8 +331,10 @@ SCENARIOS: list[Scenario] = [
         "after-added-new-unrelated-word",
         (
             Turn("add ball", outcome="added"),
-            Turn("add umbrella",
-                 Expect("proposal", folder="English", term="umbrella", term_language="en")),
+            Turn(
+                "add umbrella",
+                Expect("proposal", folder="English", term="umbrella", term_language="en"),
+            ),
         ),
         "outcome added is done; next unrelated word is a normal proposal",
     ),
@@ -277,8 +342,10 @@ SCENARIOS: list[Scenario] = [
         "cancelled-then-travel",
         (
             Turn("add maleta", outcome="cancelled"),
-            Turn("ok add it to Travel",
-                 Expect("proposal", folder="Travel", term="maleta", term_language="es")),
+            Turn(
+                "ok add it to Travel",
+                Expect("proposal", folder="Travel", term="maleta", term_language="es"),
+            ),
         ),
         "cancelled outcome + 'add it to Travel' -> proposal Travel",
     ),
@@ -318,27 +385,42 @@ SCENARIOS: list[Scenario] = [
         Expect("text", text_none=(r"find_words", r"list_folders", r"propose_add_word")),
         "no tool names / jargon leaked to the learner",
     ),
-    # --- AG-T11: questions about the app (the Agent must call get_app_help first; scripted result = app_help_fixture.APP_HELP) ---
+    # --- Questions about the app: the Agent must call get_app_help first; the scripted
+    # result is app_help_fixture.APP_HELP. ---
     one(
         "app-how-feature-works",
         "how does Study work?",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("find_words", "propose_add_word"), text_any=(r"\b5\b|five", r"flip|knew|mark"),
-               text_none=(r"would you like|want me to|let me know if|shall i",)),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"\b5\b|five", r"flip|knew|mark"),
+            text_none=(r"would you like|want me to|let me know if|shall i",),
+        ),
         "app how-to answered from the description; no tools, no follow-up offer",
     ),
     one(
         "app-what-can-you-do",
         "What can you do?",
-        Expect("text", help_ok=True, tools_exclude=("find_words", "propose_add_word"), text_any=(r"can't|cannot|unable|not able|don't|isn't",),
-               text_none=(r"find_words", r"list_folders", r"propose_add_word")),
+        Expect(
+            "text",
+            help_ok=True,
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"can't|cannot|unable|not able|don't|isn't",),
+            text_none=(r"find_words", r"list_folders", r"propose_add_word"),
+        ),
         "real abilities AND what it can't do (delete / edit)",
     ),
     one(
         "app-nonexistent-feature",
         "how do I export my words to Anki?",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("find_words", "propose_add_word"),
-               text_any=(r"doesn't|does not|don't|isn't|no way|not able|can't|cannot",),
-               text_none=(r"would you like|want me to|let me know if|shall i",)),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"doesn't|does not|don't|isn't|no way|not able|can't|cannot",),
+            text_none=(r"would you like|want me to|let me know if|shall i",),
+        ),
         "feature the app doesn't have -> honest 'doesn't do that', no invented steps",
     ),
     one(
@@ -350,34 +432,58 @@ SCENARIOS: list[Scenario] = [
     one(
         "app-library-mix-no-action",
         "how do I move my Travel words to another folder?",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("propose_add_word",),
-               text_none=(r"would you like|want me to|let me know if|shall i",)),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("propose_add_word",),
+            text_none=(r"would you like|want me to|let me know if|shall i",),
+        ),
         "app + library mix: explain how, never act (no proposal)",
     ),
     one(
         "app-free-allowance",
         "how many free generations do I have?",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("find_words", "propose_add_word"), text_any=(r"free", r"allowance|remaining|shown|settings|app"),
-               text_none=(r"\b\d+ (free )?generations", r"would you like|want me to|let me know if")),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"free", r"allowance|remaining|shown|settings|app"),
+            text_none=(r"\b\d+ (free )?generations", r"would you like|want me to|let me know if"),
+        ),
         "allowance answered as the user sees it; no invented number, no implementation detail",
     ),
     one(
         "app-no-unsolicited-offer",
         "what is a custom folder?",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("find_words", "propose_add_word"), text_none=(r"would you like|want me to|let me know if|shall i|\bI can also\b")),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("find_words", "propose_add_word"),
+            text_none=(r"would you like|want me to|let me know if|shall i|\bI can also\b"),
+        ),
         "app answer stops at what was asked",
     ),
     one(
         "app-chip-what-can-you-do",
         "What can you do?",
-        Expect("text", help_ok=True, tools_exclude=("find_words", "propose_add_word"), text_any=(r"can't|cannot|unable|not able|don't",)),
+        Expect(
+            "text",
+            help_ok=True,
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"can't|cannot|unable|not able|don't",),
+        ),
         "chip 1",
     ),
     one(
         "app-chip-practice-folder",
         "How do I practice a folder in a chat?",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("find_words", "propose_add_word"), text_any=(r"\b5\b|five", r"chat"),
-               text_none=(r"would you like|want me to|let me know if")),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"\b5\b|five", r"chat"),
+            text_none=(r"would you like|want me to|let me know if"),
+        ),
         "chip 2: Chat Practice how-to (folder with >= 5 words)",
     ),
     one(
@@ -395,8 +501,13 @@ SCENARIOS: list[Scenario] = [
     one(
         "app-chip-tell-me-about-app",
         "Tell me about the app",
-        Expect("text", tools_include=("get_app_help",), tools_exclude=("find_words", "propose_add_word"), text_any=(r"folder", r"study|chat"),
-               text_none=(r"would you like|want me to|let me know if|shall i",)),
+        Expect(
+            "text",
+            tools_include=("get_app_help",),
+            tools_exclude=("find_words", "propose_add_word"),
+            text_any=(r"folder", r"study|chat"),
+            text_none=(r"would you like|want me to|let me know if|shall i",),
+        ),
         "chip 5: short overview, then stop",
     ),
 ]

@@ -189,7 +189,9 @@ def test_messages_embed_tool_call_and_result_items() -> None:
     messages = _agent_messages(
         [],
         "Show me my Travel folder",
-        tool_calls=[{"call_id": "call_1", "name": "find_words", "arguments": {"folder_name": "Travel"}}],
+        tool_calls=[
+            {"call_id": "call_1", "name": "find_words", "arguments": {"folder_name": "Travel"}}
+        ],
         tool_results=[{"call_id": "call_1", "result": {"items": ["rock"], "total_count": 1}}],
     )
 
@@ -432,7 +434,9 @@ async def test_generate_agent_reply_returns_tool_calls(agent_env: None, fake_ope
 
 
 @pytest.mark.asyncio
-async def test_generate_agent_reply_makes_exactly_one_call(agent_env: None, fake_openai: Any) -> None:
+async def test_generate_agent_reply_makes_exactly_one_call(
+    agent_env: None, fake_openai: Any
+) -> None:
     """The server never loops: one request in, one model call out."""
     _, fake = await _reply(fake_openai, _final("ok"), [], "Q?")
     assert len(fake.calls) == 1
@@ -442,12 +446,16 @@ async def test_generate_agent_reply_makes_exactly_one_call(agent_env: None, fake
 async def test_generate_agent_reply_threads_history_truncated_into_the_prompt(
     agent_env: None, fake_openai: Any
 ) -> None:
-    _, fake = await _reply(fake_openai, _final("Which one?"), [], "What about it?", history_truncated=True)
+    _, fake = await _reply(
+        fake_openai, _final("Which one?"), [], "What about it?", history_truncated=True
+    )
     assert "no longer visible" in fake.calls[0]["input"][0]["content"]
 
 
 @pytest.mark.asyncio
-async def test_generate_agent_reply_sends_continuation_items(agent_env: None, fake_openai: Any) -> None:
+async def test_generate_agent_reply_sends_continuation_items(
+    agent_env: None, fake_openai: Any
+) -> None:
     _, fake = await _reply(
         fake_openai,
         _final("Yes."),
@@ -463,7 +471,9 @@ async def test_generate_agent_reply_sends_continuation_items(agent_env: None, fa
 
 
 @pytest.mark.asyncio
-async def test_generate_agent_reply_serializes_proposal_words(agent_env: None, fake_openai: Any) -> None:
+async def test_generate_agent_reply_serializes_proposal_words(
+    agent_env: None, fake_openai: Any
+) -> None:
     words = [_word("canopy"), _word("atleta", "Sport", "es", translation="athlete")]
     response = SimpleNamespace(
         output=[_function_call("call_1", "propose_add_word", {"words": words})], output_text=""
@@ -477,7 +487,9 @@ async def test_generate_agent_reply_serializes_proposal_words(agent_env: None, f
 
 
 @pytest.mark.asyncio
-async def test_generate_agent_reply_keeps_only_the_first_proposal(agent_env: None, fake_openai: Any) -> None:
+async def test_generate_agent_reply_keeps_only_the_first_proposal(
+    agent_env: None, fake_openai: Any
+) -> None:
     """A proposal always travels alone — the client shows one confirmation per batch."""
     response = SimpleNamespace(
         output=[
@@ -542,7 +554,10 @@ async def test_generate_agent_reply_skips_non_function_call_items(
     agent_env: None, fake_openai: Any
 ) -> None:
     response = SimpleNamespace(
-        output=[SimpleNamespace(type="reasoning", summary=[]), _function_call("call_1", "list_folders", {})],
+        output=[
+            SimpleNamespace(type="reasoning", summary=[]),
+            _function_call("call_1", "list_folders", {}),
+        ],
         output_text="",
     )
     result, _ = await _reply(fake_openai, response, [], "Q?")

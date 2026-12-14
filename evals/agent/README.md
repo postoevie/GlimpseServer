@@ -11,11 +11,11 @@ Run by hand. Not part of pytest/CI: nothing here is named `test_*`, and these ca
 From the repo root (uses `.env` / settings like the server; secrets are never printed):
 
 ```
-.venv/bin/python -m evals.agent.run_eval --list
-.venv/bin/python -m evals.agent.run_eval --scenario add-fits-custom-folder --runs 2
-.venv/bin/python -m evals.agent.run_eval                      # all scenarios, 3 runs each
-.venv/bin/python -m evals.agent.run_eval --runs 1 --write-results
-.venv/bin/python -m evals.agent.run_eval --judge              # also run LLM-judge rubrics
+uv run python -m evals.agent.run_eval --list
+uv run python -m evals.agent.run_eval --scenario add-fits-custom-folder --runs 2
+uv run python -m evals.agent.run_eval                         # all scenarios, 3 runs each
+uv run python -m evals.agent.run_eval --runs 1 --write-results
+uv run python -m evals.agent.run_eval --judge                 # also run LLM-judge rubrics
 ```
 
 Flags: `--runs N` (default 3), `--scenario ID ...`, `--judge` (+ `--judge-model`, default

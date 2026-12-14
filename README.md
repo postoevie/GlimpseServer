@@ -1,8 +1,23 @@
 # Vocabulary Agent API
 
-The server half of an AI assistant embedded in a vocabulary app. One endpoint, one model round
-trip per request, and a design decision worth reading: **the server never has access to the
-learner's data.**
+[![CI](https://github.com/postoevie/GlimpseServer/actions/workflows/ci.yml/badge.svg)](https://github.com/postoevie/GlimpseServer/actions/workflows/ci.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+A stateless FastAPI relay for an LLM function-calling agent. One endpoint, one model round trip per
+request, and a design decision worth reading: **the server never has access to the learner's data.**
+
+The server half of an AI assistant embedded in a vocabulary app — plus the part most agent demos
+skip: a 43-scenario eval harness that tests model *behavior*, not just plumbing.
+
+## Where to look first
+
+| If you want to see | Read |
+|---|---|
+| How the prompt and tools are designed | [`app/services/agent.py`](app/services/agent.py) |
+| How model behavior is regression-tested | [`evals/agent/`](evals/agent/) |
+| How the request is validated | [`app/routers/agent.py`](app/routers/agent.py) |
+| Why it is built this way | [`docs/architecture.md`](docs/architecture.md) |
 
 ## The idea
 
@@ -117,18 +132,27 @@ Validation is the server's only defensive surface here, so it is explicit:
 ## Run
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+uv sync                       # dependencies from the committed uv.lock
 cp .env.example .env          # add OPENAI_API_KEY
-uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
 Interactive docs at `http://localhost:8000/docs`.
 
+Dependencies, tooling config and pytest settings all live in `pyproject.toml`, and `uv.lock` pins
+the full resolved tree — a build in CI, in Docker and on your machine gets identical versions.
+
+Or with Docker, no local Python needed:
+
+```bash
+docker build -t glimpseserver .
+docker run -p 8000:8000 -e OPENAI_API_KEY=sk-... glimpseserver
+```
+
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest
+uv run pytest
 ```
 
 100 tests, no network and no API key beyond a dummy value. They cover the payload guards from the
@@ -151,9 +175,9 @@ pick the wrong folder, or start writing markdown. Not part of CI — it costs re
 is non-deterministic, so it is a report, not a gate.
 
 ```bash
-.venv/bin/python -m evals.agent.run_eval --list
-.venv/bin/python -m evals.agent.run_eval --scenario add-fits-custom-folder --runs 2
-.venv/bin/python -m evals.agent.run_eval --runs 1
+uv run python -m evals.agent.run_eval --list
+uv run python -m evals.agent.run_eval --scenario add-fits-custom-folder --runs 2
+uv run python -m evals.agent.run_eval --runs 1
 ```
 
 See `evals/agent/README.md` for flags and how to read results.

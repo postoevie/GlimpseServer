@@ -75,7 +75,7 @@ class FakeLibrary:
     def _display_folder(word: Word) -> str:
         if word.custom_folder:
             return word.custom_folder
-        return dict((c, n) for n, c in LANGUAGE_FOLDERS)[word.source_language]
+        return {c: n for n, c in LANGUAGE_FOLDERS}[word.source_language]
 
     def find_words(self, args: dict[str, Any]) -> dict[str, Any]:
         query = (args.get("query") or "").strip()

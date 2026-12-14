@@ -84,7 +84,7 @@ class AgentTurnModel(BaseModel):
     tool_exchange: AgentToolExchangeModel | None = None
 
     @model_validator(mode="after")
-    def validate_content(self) -> "AgentTurnModel":
+    def validate_content(self) -> AgentTurnModel:
         stripped = self.content.strip()
         if self.tool_exchange is not None and self.role != "assistant":
             raise ValueError("tool_exchange is only allowed on assistant items")
@@ -146,15 +146,11 @@ class AgentContinuationModel(BaseModel):
     locally. Kept separate from `history`: tool-calling internals never become part of the
     persisted chat log or future-turn context."""
 
-    tool_calls: list[AgentToolCallModel] = Field(
-        ..., min_length=1, max_length=MAX_AGENT_TOOL_CALLS
-    )
-    results: list[AgentToolResultModel] = Field(
-        ..., min_length=1, max_length=MAX_AGENT_TOOL_CALLS
-    )
+    tool_calls: list[AgentToolCallModel] = Field(..., min_length=1, max_length=MAX_AGENT_TOOL_CALLS)
+    results: list[AgentToolResultModel] = Field(..., min_length=1, max_length=MAX_AGENT_TOOL_CALLS)
 
     @model_validator(mode="after")
-    def results_match_tool_calls(self) -> "AgentContinuationModel":
+    def results_match_tool_calls(self) -> AgentContinuationModel:
         call_ids = [call.call_id for call in self.tool_calls]
         result_ids = [result.call_id for result in self.results]
         if len(set(call_ids)) != len(call_ids):
@@ -167,9 +163,7 @@ class AgentContinuationModel(BaseModel):
 
 
 class AgentMessageRequest(BaseModel):
-    history: list[AgentTurnModel] = Field(
-        default_factory=list, max_length=MAX_AGENT_HISTORY
-    )
+    history: list[AgentTurnModel] = Field(default_factory=list, max_length=MAX_AGENT_HISTORY)
     text: str
     continuation: AgentContinuationModel | None = None
     # True when the client's `history` was trimmed and earlier turns exist beyond what was sent

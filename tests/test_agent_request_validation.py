@@ -35,7 +35,9 @@ def _post(client: TestClient, payload: dict, generate: AsyncMock):
 
 def _continuation(call_id: str = "call_1", result_id: str | None = None) -> dict:
     return {
-        "tool_calls": [{"call_id": call_id, "name": "find_words", "arguments": {"query": "canopy"}}],
+        "tool_calls": [
+            {"call_id": call_id, "name": "find_words", "arguments": {"query": "canopy"}}
+        ],
         "results": [{"call_id": result_id or call_id, "result": {"items": []}}],
     }
 
@@ -239,9 +241,7 @@ def test_continuation_result_over_the_payload_cap_is_rejected(client: TestClient
         "text": "hi",
         "continuation": {
             "tool_calls": [{"call_id": "call_1", "name": "find_words", "arguments": {}}],
-            "results": [
-                {"call_id": "call_1", "result": {"items": ["a" * PAYLOAD_CAP]}}
-            ],
+            "results": [{"call_id": "call_1", "result": {"items": ["a" * PAYLOAD_CAP]}}],
         },
     }
     resp = _post(client, payload, generate)
@@ -340,14 +340,18 @@ def test_final_response_carries_the_server_owned_numbers(client: TestClient) -> 
 
 def test_tool_call_response_is_a_discriminated_union_member(client: TestClient) -> None:
     generate = AsyncMock(
-        return_value=[AgentToolCallRequest(call_id="call_1", name="find_words", arguments={"query": "canopy"})]
+        return_value=[
+            AgentToolCallRequest(call_id="call_1", name="find_words", arguments={"query": "canopy"})
+        ]
     )
     resp = _post(client, {"text": "Do I have canopy?"}, generate)
 
     assert resp.status_code == 200, resp.text
     assert resp.json() == {
         "type": "tool_calls",
-        "tool_calls": [{"call_id": "call_1", "name": "find_words", "arguments": {"query": "canopy"}}],
+        "tool_calls": [
+            {"call_id": "call_1", "name": "find_words", "arguments": {"query": "canopy"}}
+        ],
     }
 
 

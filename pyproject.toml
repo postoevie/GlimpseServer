@@ -1,0 +1,88 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glimpseserver"
+version = "1.0.0"
+description = "Stateless FastAPI relay for an LLM function-calling agent, with a model-behavior eval harness"
+requires-python = ">=3.12"
+license = "MIT"
+
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "openai>=1.60.0",
+]
+
+# PEP 735 dependency group: tooling for this checkout, not part of the package's metadata.
+# `uv sync` installs it by default; `--no-dev` skips it.
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.27.0",
+    "ruff>=0.6.0",
+    "mypy>=1.11.0",
+]
+
+# Only `app` is a distributable package; evals/ and tests/ are repo-local tooling, and setuptools
+# would otherwise fail on flat-layout auto-discovery finding several top-level directories.
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+# Build artifacts from `pip install -e .` / `pip wheel` hold copies of the source; linting them
+# would double every finding.
+extend-exclude = ["build", "dist", "*.egg-info"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import sorting
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # comprehensions
+    "SIM",  # simplify
+    "RUF",  # ruff-specific
+    "BLE",  # blind except
+    "FURB", # refurb
+]
+ignore = [
+    # FastAPI's dependency injection *is* a call in a parameter default; that is the idiom.
+    "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The eval harness catches broad exceptions on purpose: one broken scenario must be reported as a
+# failure, not abort the whole run.
+"evals/**" = ["BLE001"]
+# Long string literals that must not be re-wrapped: the system prompt (re-wrapping changes the
+# text the model receives) and the scripted app-help result.
+"app/services/agent.py" = ["E501"]
+"evals/agent/app_help_fixture.py" = ["E501"]
+# The checks deliberately match and normalize curly apostrophes ("can’t" vs "can't").
+"evals/agent/checks.py" = ["RUF001", "RUF003"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unused_configs = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]

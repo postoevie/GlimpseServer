@@ -65,14 +65,16 @@ class Usage:
     calls: int = 0
     cached_tokens: int = 0  # part of input_tokens served from OpenAI's prompt cache
 
-    def add(self, other: "Usage") -> None:
+    def add(self, other: Usage) -> None:
         self.input_tokens += other.input_tokens
         self.output_tokens += other.output_tokens
         self.calls += other.calls
         self.cached_tokens += other.cached_tokens
 
 
-async def play_turn(history: list[dict[str, Any]], text: str, lib: FakeLibrary, usage: Usage) -> TurnResult:
+async def play_turn(
+    history: list[dict[str, Any]], text: str, lib: FakeLibrary, usage: Usage
+) -> TurnResult:
     result = TurnResult()
     acc_calls: list[dict[str, Any]] = []
     acc_results: list[dict[str, Any]] = []
@@ -82,12 +84,17 @@ async def play_turn(history: list[dict[str, Any]], text: str, lib: FakeLibrary, 
         seen = len(sink)
         try:
             outcome = await generate_agent_reply(
-                history, text,
-                tool_calls=acc_calls or None, tool_results=acc_results or None,
+                history,
+                text,
+                tool_calls=acc_calls or None,
+                tool_results=acc_results or None,
                 capabilities=["app_help"],
             )
         except Exception as exc:  # HTTPException (502/429/...) or SDK error
-            result.kind, result.error = "error", f"{type(exc).__name__}: {getattr(exc, 'detail', exc)}"
+            result.kind, result.error = (
+                "error",
+                f"{type(exc).__name__}: {getattr(exc, 'detail', exc)}",
+            )
             break
         for response in sink[seen:]:
             u = getattr(response, "usage", None)
@@ -127,21 +134,32 @@ async def play_turn(history: list[dict[str, Any]], text: str, lib: FakeLibrary, 
         for call in outcome:
             value = lib.execute(call.name, call.arguments)
             result.tool_calls.append((call.name, call.arguments))
-            acc_calls.append({"call_id": call.call_id, "name": call.name, "arguments": call.arguments})
+            acc_calls.append(
+                {"call_id": call.call_id, "name": call.name, "arguments": call.arguments}
+            )
             acc_results.append({"call_id": call.call_id, "result": value})
     return result
 
 
-def append_history(history: list[dict[str, Any]], user: str, result: TurnResult, outcome: str) -> None:
+def append_history(
+    history: list[dict[str, Any]], user: str, result: TurnResult, outcome: str
+) -> None:
     history.append({"role": "user", "content": user})
     if result.kind == "proposal":
         # Flat string args, nulls dropped — what the real client persists/sends.
         arguments = {k: str(v) for k, v in result.raw_args.items() if v is not None}
-        history.append({
-            "role": "assistant", "content": "",
-            "tool_exchange": {"call_id": result.call_id, "name": "propose_add_word",
-                              "arguments": arguments, "outcome": outcome},
-        })
+        history.append(
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_exchange": {
+                    "call_id": result.call_id,
+                    "name": "propose_add_word",
+                    "arguments": arguments,
+                    "outcome": outcome,
+                },
+            }
+        )
     elif result.kind == "text":
         history.append({"role": "assistant", "content": result.text})
 
@@ -161,7 +179,10 @@ async def judge(rubric: str, user: str, reply: str, model: str) -> tuple[bool, s
             response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": JUDGE_SYSTEM},
-                {"role": "user", "content": f"Rubric: {rubric}\n\nLearner said: {user}\n\nReply: {reply}"},
+                {
+                    "role": "user",
+                    "content": f"Rubric: {rubric}\n\nLearner said: {user}\n\nReply: {reply}",
+                },
             ],
         )
         data = json.loads(resp.choices[0].message.content or "{}")
@@ -201,13 +222,18 @@ async def run_once(sc: Scenario, use_judge: bool, judge_model: str, usage: Usage
                     turn_fails.append(f"judge: {reason}")
             if turn_fails:
                 failures += [f"turn {index + 1} ({turn.user!r}): {f}" for f in turn_fails]
-                detail = f"turn {index + 1}: {result.brief()} tools={[n for n, _ in result.tool_calls]}"
+                detail = (
+                    f"turn {index + 1}: {result.brief()} tools={[n for n, _ in result.tool_calls]}"
+                )
         elif result.kind == "error":
             failures.append(f"setup turn {index + 1} ({turn.user!r}) errored: {result.error}")
             break
         append_history(history, turn.user, result, turn.outcome)
         if turn.expect is None and result.kind == "text":
-            failures.append(f"setup turn {index + 1} ({turn.user!r}) ended in text, not a proposal: {result.text!r}")
+            failures.append(
+                f"setup turn {index + 1} ({turn.user!r}) ended in text, "
+                f"not a proposal: {result.text!r}"
+            )
             break
     return RunOutcome(not failures, failures, detail, trace)
 
@@ -272,7 +298,7 @@ async def main() -> None:
                     print(f"      {line}")
 
     print("\n--- failures ---")
-    for sc, passed, outs in rows:
+    for sc, _passed, outs in rows:
         for i, o in enumerate(outs, 1):
             if not o.passed:
                 print(f"[{sc.id} run {i}]")
@@ -282,30 +308,42 @@ async def main() -> None:
                     print(f"   > {o.detail}")
 
     full = sum(1 for _, p, _ in rows if p == args.runs)
-    summary = (f"{full}/{len(rows)} scenarios fully passing; "
-               f"{sum(p for _, p, _ in rows)}/{len(rows) * args.runs} runs passed")
-    print(f"\n{summary}\nagent calls={total.calls} input_tokens={total.input_tokens} "
-          f"output_tokens={total.output_tokens}\n"
-          f"cached input tokens={total.cached_tokens} "
-          f"({total.cached_tokens * 100 // max(total.input_tokens, 1)}% of input)")
+    summary = (
+        f"{full}/{len(rows)} scenarios fully passing; "
+        f"{sum(p for _, p, _ in rows)}/{len(rows) * args.runs} runs passed"
+    )
+    print(
+        f"\n{summary}\nagent calls={total.calls} input_tokens={total.input_tokens} "
+        f"output_tokens={total.output_tokens}\n"
+        f"cached input tokens={total.cached_tokens} "
+        f"({total.cached_tokens * 100 // max(total.input_tokens, 1)}% of input)"
+    )
 
     if args.write_results:
         write_results(model, args, rows, summary, total)
         print(f"appended to {RESULTS_PATH}")
 
 
-def write_results(model: str, args: argparse.Namespace, rows: list, summary: str, total: Usage) -> None:
+def write_results(
+    model: str, args: argparse.Namespace, rows: list, summary: str, total: Usage
+) -> None:
     date = dt.date.today().isoformat()
     lines = [
-        "", "---", "",
-        f"## Run — {date}", "",
+        "",
+        "---",
+        "",
+        f"## Run — {date}",
+        "",
         f"**Model:** `{model}`  ",
         f"**Runs per scenario:** {args.runs}  ",
         f"**Scope:** {'all scenarios' if not args.scenario else ', '.join(args.scenario)}  ",
         f"**Judge:** {'on (' + args.judge_model + ')' if args.judge else 'off'}  ",
-        f"**Usage:** {total.calls} calls, {total.input_tokens} in / {total.output_tokens} out tokens  ",
-        f"**Summary:** {summary}", "",
-        "| Scenario | Pass | Failure (first run that failed) |", "|---|---|---|",
+        f"**Usage:** {total.calls} calls, {total.input_tokens} in / "
+        f"{total.output_tokens} out tokens  ",
+        f"**Summary:** {summary}",
+        "",
+        "| Scenario | Pass | Failure (first run that failed) |",
+        "|---|---|---|",
     ]
     for sc, passed, outs in rows:
         first = next((o for o in outs if not o.passed), None)

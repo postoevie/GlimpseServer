@@ -9,4 +9,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Build artifacts from `uv sync` / `pip wheel`
+build/
+dist/
+*.egg-info/
+
 .DS_Store

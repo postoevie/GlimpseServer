@@ -45,7 +45,8 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # pydantic-settings fills `openai_api_key` from the environment; mypy cannot see that.
+    return Settings()  # type: ignore[call-arg]
 
 
 def require_settings() -> Settings:

@@ -100,7 +100,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
                 "offset": {
                     "type": "string",
                     "description": (
-                        "How many matches to skip, as a digit string (e.g. \"20\"). Advance this "
+                        'How many matches to skip, as a digit string (e.g. "20"). Advance this '
                         "past what you've already retrieved (previous offset + limit) to fetch "
                         "the next page with the same query/folder_name/criterion. Omit to start "
                         "from the beginning."
@@ -110,7 +110,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "Maximum matches to return in this call, as a digit string (e.g. "
-                        "\"20\"). Defaults to 20 when omitted; raise up to \"50\" to fetch a "
+                        '"20"). Defaults to 20 when omitted; raise up to "50" to fetch a '
                         "bigger page at once. Values above 50 are clamped to 50."
                     ),
                 },
@@ -248,8 +248,8 @@ AGENT_TOOLS: list[dict[str, Any]] = [
                     "description": (
                         "Optional: ONE short informational plain-text sentence (at most ~120 "
                         "characters) giving the learner extra context for this proposal, e.g. a "
-                        "decision you made (\"Shrek is already saved, so I picked Tom and "
-                        "Jerry.\") or why something was left out. Informational only: no "
+                        'decision you made ("Shrek is already saved, so I picked Tom and '
+                        'Jerry.") or why something was left out. Informational only: no '
                         "questions, no offers, and never claim anything was added or saved. "
                         "null when there is nothing worth saying."
                     ),
@@ -410,9 +410,12 @@ def _agent_messages(
     history_truncated: bool = False,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": agent_system_prompt(
+        {
+            "role": "system",
+            "content": agent_system_prompt(
                 history_truncated=history_truncated, capabilities=capabilities
-            )}
+            ),
+        }
     ]
     for turn in history:
         exchange = turn.get("tool_exchange")
@@ -438,9 +441,7 @@ def _agent_messages(
                 }
             )
             continue
-        messages.append(
-            {"role": turn.get("role", ""), "content": turn.get("content", "")}
-        )
+        messages.append({"role": turn.get("role", ""), "content": turn.get("content", "")})
     messages.append({"role": "user", "content": text})
     # Interleaved (call, its own output, next call, its own output, ...) rather than grouped
     # (all calls, then all outputs). OpenAI matches `function_call_output` to `function_call` by
@@ -449,9 +450,7 @@ def _agent_messages(
     # this follows the demonstrated pattern exactly instead of betting on an unconfirmed one.
     # Matters once a turn spans multiple tool-calling rounds (the client now accumulates
     # `tool_calls`/`tool_results` from every round so far, not just the latest).
-    results_by_call_id = {
-        result.get("call_id", ""): result for result in tool_results or []
-    }
+    results_by_call_id = {result.get("call_id", ""): result for result in tool_results or []}
     for call in tool_calls or []:
         call_id = call.get("call_id", "")
         messages.append(
@@ -575,7 +574,9 @@ async def generate_agent_reply(
     settings = require_settings()
     client = get_openai_client().with_options(timeout=settings.openai_chat_timeout_seconds)
     try:
-        response = await client.responses.create(
+        # `input` and `tools` are plain dicts assembled at runtime, which the SDK's TypedDict
+        # overloads cannot express.
+        response = await client.responses.create(  # type: ignore[call-overload]
             model=settings.openai_agent_model,
             input=_agent_messages(
                 history,
@@ -589,6 +590,6 @@ async def generate_agent_reply(
             reasoning={"effort": AGENT_REASONING_EFFORT},
             max_output_tokens=settings.openai_agent_max_output_tokens,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - every SDK failure maps to one HTTP status
         raise_openai_http_error(exc)
     return _outcome_from_response(response)

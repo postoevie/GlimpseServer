@@ -25,7 +25,9 @@ def test_continuation_is_split_into_tool_calls_and_results(client: TestClient) -
     payload = {
         "text": "Do I have anything for 'canopy'?",
         "continuation": {
-            "tool_calls": [{"call_id": "call_1", "name": "find_words", "arguments": {"query": "canopy"}}],
+            "tool_calls": [
+                {"call_id": "call_1", "name": "find_words", "arguments": {"query": "canopy"}}
+            ],
             "results": [
                 {
                     "call_id": "call_1",
@@ -40,9 +42,7 @@ def test_continuation_is_split_into_tool_calls_and_results(client: TestClient) -
     generate.assert_awaited_once_with(
         [],
         "Do I have anything for 'canopy'?",
-        tool_calls=[
-            {"call_id": "call_1", "name": "find_words", "arguments": {"query": "canopy"}}
-        ],
+        tool_calls=[{"call_id": "call_1", "name": "find_words", "arguments": {"query": "canopy"}}],
         tool_results=[
             {
                 "call_id": "call_1",

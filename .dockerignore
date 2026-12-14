@@ -1,0 +1,35 @@
+# Version control and local tooling state
+.git
+.gitignore
+.github
+.venv
+__pycache__
+*.pyc
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+build
+dist
+*.egg-info
+.DS_Store
+
+# Secrets: the image gets OPENAI_API_KEY from the runtime environment instead
+.env
+.env.*
+.env.example
+
+# Not needed at runtime: tests, evals and docs stay out of the image
+tests
+evals
+docs
+README.md
+*.md
+
+# The image pins its own interpreter (python:3.12-slim); a local version pin would make uv try to
+# download a managed Python inside the build.
+.python-version
+
+# Docker build inputs themselves
+Dockerfile
+.dockerignore

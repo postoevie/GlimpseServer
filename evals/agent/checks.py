@@ -29,7 +29,9 @@ class TurnResult:
     text: str = ""
     tool_calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)  # executed lookups
     round_trips: int = 0
-    rounds: list[list[tuple[str, dict[str, Any]]]] = field(default_factory=list)  # tool calls per round trip
+    rounds: list[list[tuple[str, dict[str, Any]]]] = field(
+        default_factory=list
+    )  # tool calls per round trip
     proposal_count: int = 0  # raw propose_add_word calls in the final model response
     narration: str = ""  # text the model emitted next to a tool call (dropped by the server)
     error: str = ""
@@ -85,7 +87,9 @@ def check_turn(result: TurnResult, exp: Expect) -> list[str]:
     if result.kind != exp.kind:
         fails.append(f"outcome kind {result.kind!r}, expected {exp.kind!r}")
     if exp.parallel_lookups and not any(len(r) >= 2 for r in result.rounds):
-        fails.append(f"no round trip had 2+ simultaneous tool calls: {[len(r) for r in result.rounds]}")
+        fails.append(
+            f"no round trip had 2+ simultaneous tool calls: {[len(r) for r in result.rounds]}"
+        )
     if result.round_trips > MAX_ROUND_TRIPS:
         fails.append(f"{result.round_trips} tool round trips (> {MAX_ROUND_TRIPS})")
     if result.narration:
@@ -99,10 +103,16 @@ def check_turn(result: TurnResult, exp: Expect) -> list[str]:
             fails.append(f"folder_name {a.get('folder_name')!r}, expected {exp.folder!r}")
         if exp.term is not UNSET and not _eq(a.get("term"), exp.term):
             fails.append(f"term {a.get('term')!r}, expected {exp.term!r}")
-        if a.get("term") and str(a["term"]).strip().casefold() in {t.casefold() for t in exp.term_not}:
+        if a.get("term") and str(a["term"]).strip().casefold() in {
+            t.casefold() for t in exp.term_not
+        }:
             fails.append(f"term {a.get('term')!r} is not allowed here")
-        if exp.term_language is not UNSET and not _eq(a.get("term_language"), exp.term_language, kind="lang"):
-            fails.append(f"term_language {a.get('term_language')!r}, expected {exp.term_language!r}")
+        if exp.term_language is not UNSET and not _eq(
+            a.get("term_language"), exp.term_language, kind="lang"
+        ):
+            fails.append(
+                f"term_language {a.get('term_language')!r}, expected {exp.term_language!r}"
+            )
         if exp.translation_present and not str(a.get("translation") or "").strip():
             fails.append("translation expected (learner asked to translate) but null")
         if exp.translation is not UNSET and not _eq(a.get("translation"), exp.translation):
@@ -147,10 +157,10 @@ def check_turn(result: TurnResult, exp: Expect) -> list[str]:
         text = result.text.replace("’", "'")  # curly apostrophes: "can’t" must match "can't"
         if exp.text_question and not result.text.rstrip().endswith("?"):
             fails.append("expected a question (text does not end with '?')")
-        if exp.text_any and not any(re.search(p, text, re.I) for p in exp.text_any):
+        if exp.text_any and not any(re.search(p, text, re.IGNORECASE) for p in exp.text_any):
             fails.append(f"text matches none of {list(exp.text_any)}")
         for p in exp.text_none:
-            if re.search(p, text, re.I):
+            if re.search(p, text, re.IGNORECASE):
                 fails.append(f"text matches forbidden /{p}/")
 
     names = {n for n, _ in result.tool_calls}
